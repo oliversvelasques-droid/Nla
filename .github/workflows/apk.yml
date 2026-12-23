@@ -1,0 +1,48 @@
+name: Gerar APK
+on:
+  push:
+    branches: [main, master]
+    paths-ignore: ['README.md']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: npm install
+      - run: npm run build
+      - run: npx cap add android
+      - name: Chave fixa
+        run: |
+          mkdir -p ~/.android
+          cp debug.keystore ~/.android/debug.keystore
+      - name: Versao, icone, tela cheia, paisagem
+        run: |
+          G=android/app/build.gradle
+          sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"1.${{ github.run_number }}\"/" $G
+          R=android/app/src/main/res
+          rm -rf $R/mipmap-anydpi-v26 $R/mipmap-anydpi
+          for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do cp icons/mipmap-$d/*.png $R/mipmap-$d/; done
+          M=android/app/src/main/AndroidManifest.xml
+          sed -i 's/android:exported="true"/android:exported="true" android:screenOrientation="sensorLandscape"/' $M
+          S=$R/values/styles.xml
+          sed -i 's#<item name="android:background">@null</item>#<item name="android:background">@null</item><item name="android:windowFullscreen">true</item>#' $S
+      - run: npx cap sync android
+      - name: Compilar
+        working-directory: android
+        run: chmod +x gradlew && ./gradlew assembleDebug
+      - name: Publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk mercadinho.apk
+          gh release create v${{ github.run_number }} mercadinho.apk --title "Mercadinho ${{ github.run_number }}" --notes "Baixe mercadinho.apk e instale." --latest

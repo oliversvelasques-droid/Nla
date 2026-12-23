@@ -1,0 +1,13 @@
+{
+  "name": "mercadinho-boa-noite",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {"build": "node build.mjs"},
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/cli": "^6.1.2",
+    "@capacitor/core": "^6.1.2",
+    "three": "0.160.0"
+  },
+  "devDependencies": {"esbuild": "^0.21.5"}
+}
