@@ -39,6 +39,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:"Cour
 .it:active{background:#3b6a4a}.it.done{opacity:.35}
 .row{display:flex;flex-wrap:wrap;gap:4px}.row .it{width:auto;text-align:center;padding:8px 10px}
 .rg{max-width:520px;margin:0 auto}.lcd{background:#04140a;border:3px solid #556;color:#5dff9c;font:16px 'Courier New',monospace;padding:8px 12px;text-align:left;line-height:1.5;margin-bottom:8px}.lcd b{font-size:20px}.drw{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:#2a2e32;border:3px solid #8a9096;padding:8px}.slot{height:54px;border:2px solid #222;color:#111;font:bold 14px 'Courier New',monospace}.slot:active{filter:brightness(1.4)}
+.ph{width:min(320px,92vw);max-height:94vh;background:#101418;border:3px solid #778;border-radius:22px;padding:10px;text-align:left}.phh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.phh .it{width:auto;padding:4px 10px}.apps{display:flex;gap:10px;flex-wrap:wrap}.app{width:92px;padding:10px 4px;background:#1f2a36;border:1px solid #89a;color:#fff;font:12px 'Courier New',monospace;border-radius:12px}.app span{display:block;font-size:26px}.hint{font-size:12px;opacity:.7}.chat{max-height:46vh;overflow:auto;background:#0a0e12;padding:6px;margin-bottom:6px}.m{margin:4px 0;padding:6px 8px;border-radius:10px;max-width:85%;font-size:13px}.m.b{background:#26323f}.m.m{background:#2e6a46;margin-left:auto}.m small{display:block;color:#ffe9a8}
 .tot{font-size:18px;color:#fff;margin:6px 0}
 </style></head><body>
 <canvas id="c"></canvas><div id="sane"></div><div id="crt"></div><div id="flash"></div>
@@ -46,7 +47,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:"Cour
 <div class="hud" id="prompt"></div><div class="hud" id="toast"></div><div class="hud" id="carry"></div>
 <div id="joy"><div id="knob"></div></div>
 <div class="btn" id="bAct">INTERAGIR</div><div class="btn" id="bLock">TRANCAR<br>VIDRO</div><div class="btn" id="bLamp">LANTERNA</div>
-<div id="dlg"></div><div id="reg"></div>
+<div class="btn" id="bPhone" style="right:96px;bottom:118px;width:58px;height:58px;font-size:10px;display:none">CELULAR</div><div id="dlg"></div><div class="ov" id="phone"><div class="ph"><div class="phh"><b>📱 Celular</b><button id="phx" class="it">✕</button></div><div class="scr"></div></div></div><div id="reg"></div>
 <div class="ov on" id="menu"><h1>MERCADINHO<br>BOA NOITE</h1><p id="msub">Carregando…</p><div id="mbtns"></div></div>
 <div class="ov" id="end"></div>
 <script src="game.js"></script></body></html>
