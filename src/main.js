@@ -735,11 +735,11 @@ function findTarget(){
 }
 
 // ---------- arms (first person) ----------
-let ARMY=-1.85;let armMix,armAct_,armCur='rest',armAnim={};const IDLE='relax';
+let ARMY=-1.93;let armMix,armAct_,armCur='rest',armAnim={};const IDLE='relax';
 function setupArms(){
   const a=ARMS.scene;a.traverse(o=>{if(o.isMesh||o.isSkinnedMesh){o.frustumCulled=false;}});conv(a);
   aScene.add(new THREE.AmbientLight(0xffffff,1.3));const dl=new THREE.DirectionalLight(0xffffff,1.5);dl.position.set(0,2,2);aScene.add(dl);
-  a.position.set(0,ARMY,-.7);a.rotation.y=Math.PI;a.scale.setScalar(1);aScene.add(a);
+  a.position.set(0,ARMY,-.6);a.rotation.y=Math.PI;a.scale.setScalar(1);aScene.add(a);
   armMix=new THREE.AnimationMixer(a);ARMS.animations.forEach(c=>armAnim[c.name]=armMix.clipAction(c));
   armAnim[IDLE].play();
   armBroom=prop('Broom',1.25);armBroom.position.set(.38,-.85,-.75);armBroom.rotation.set(.25,0,-.3);armBroom.visible=false;aScene.add(armBroom);
