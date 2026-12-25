@@ -142,12 +142,13 @@ function cleanWin(w){
 }
 
 // ---------- checkout: belt, PC, cash register ----------
-let beltTex,beltMove=0,pcO,rgO,drawer,drawerK=0,drawerOpen=false;
+let mqO,beltTex,beltMove=0,pcO,rgO,drawer,drawerK=0,drawerOpen=false;
 const BELT_X=[3.1,2.7,2.3,1.9];
 function lcd(o,lines,col){const g=o.g,h=o.c.height,w=o.c.width;g.fillStyle='#04140a';g.fillRect(0,0,w,h);g.fillStyle=col||'#5dff9c';
   const fs=Math.max(8,Math.floor(h/(lines.length+.5)));g.font='bold '+fs+'px monospace';lines.forEach((l,i)=>g.fillText(l,4,fs*(i+1)));o.t.needsUpdate=true;}
 function updScreens(){
   if(!pcO)return;
+  if(mqO){if(reg&&reg.stage===2)lcd(mqO,reg.cs==='ok'?['OK!']:['TOTAL',(reg.total/100).toFixed(2)],reg.cs==='ok'?'#8f8':'#5dff9c');else lcd(mqO,['PAGUE','AQUI']);}
   if(pcBroken)lcd(pcO,['PC QUEBRADO','0xC0000005','Aguardando','conserto'],'#ff5050');
   if(reg){const r=reg;if(!pcBroken)lcd(pcO,['CAIXA 01'].concat(r.scanned.slice(-3).map(i=>i.nome.slice(0,16)+' '+(i.preco).toFixed(2)),['TOTAL '+(r.total/100).toFixed(2)]));
     lcd(rgO,r.stage===1?['TROCO',((r.paid-r.total)/100).toFixed(2)]:['TOTAL',(r.total/100).toFixed(2)]);}
@@ -182,6 +183,10 @@ function buildCheckout(){
   [0x6a9a6a,0xb0a070,0x7a8a9a,0xa07070].forEach((c,i)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(.09,.05,.3),mat(c));b.position.set(-.16+i*.105,.035,.0);drawer.add(b);});
   drawer.position.set(4.0,1.06,2.85);scene.add(drawer);
   const rg=proxy(.6,.4,.5,4.0,1.2,2.85,use);
+  mqO=cvTex(64,48);
+  box(.13,.05,.2,m4,4.75,1.025,3.15);
+  const mq=new THREE.Mesh(new THREE.PlaneGeometry(.09,.07),new THREE.MeshBasicMaterial({map:mqO.t}));mq.rotation.x=-Math.PI/2;mq.position.set(4.75,1.052,3.1);scene.add(mq);
+  box(.09,.012,.05,mm3,4.75,1.052,3.22);
   updScreens();
 }
 
@@ -290,6 +295,7 @@ function buildWorld(){
 let hasPhone=false,pcBroken=false,pcFixNight=-1,elg=null,elgDone=false,custCount=0,bossReported=false,usingPhone=false,monMesh=null,snap=null,snapI=-1;
 let hasBroom=false,broomObj,armBroom,dirts=[],kid=null,kidAt=-1,dirtT=0,chat=[],unread=false,phoneScr='home';
 let monster=null,monsterDone=false;let homeless=null,guitar=null,woman=null,nextRnd=-1,lastScript=-99,fades=[];
+const GOAL=150000;let focus=null,chatU=[],unreadU=false,repliedU=false;
 const G={on:false,pause:false,t:0,money:0,sane:100,strikes:0,night:0};
 let nightIdx=0,cur=null,carry=null,blackout=false,ringing=false,lockT=0,lockCD=0,chase=null,spawnT=0,evDone={},earned=0,flashlight=true,no5=false;
 const SPM=1.2; // segundos reais por minuto de jogo
@@ -398,6 +404,7 @@ function spawnCustomer(){
   const c=mkNPC(anom); c.itens=[];c.st='entra';c.pac=50;c.hold=[];c.belt=[];c.stops=[];c.pause=0;
   const k=1+Math.floor(Math.random()*3);
   for(let i=0;i<k;i++){const it=pick(pool);if(!c.itens.includes(it))c.itens.push(it);}
+  c.card=!anom&&Math.random()<.35;
   c.fala=anom?pick(FALAS.anomalia):pick(FALAS.normal);
   c.path=[[-0.9,9],[-0.9,6.3],[-0.9,4.2],[0,3.8]];
   c.itens.forEach(it=>{
@@ -490,7 +497,7 @@ function lockGlass(){
 function night5Lock(){return false;}
 function needPhone(){return pcBroken||(elg&&elg.st!=='sai');}
 function startServe(viaPhone){
-  if(!cur||cur.st!=='espera')return;
+  if(!cur||cur.st!=='espera')return;focusOn(cur);
   if(cur.elg){elgIntro();return;}
   if(needPhone()&&!viaPhone){toast(hasPhone?'Sem PC! Abra o CELULAR e use a Calculadora para atender.':'O PC está ocupado...');return;}
   usingPhone=!!viaPhone;
@@ -498,7 +505,7 @@ function startServe(viaPhone){
   dlg(cur.anom?'???':'Cliente',cur.fala.q,[{t:'Atender ▶',f:()=>{closeDlg();openReg();}},{t:cur.anom?'Pressionar botão do vidro':'Recusar',f:()=>{closeDlg();G.pause=false;usingPhone=false;lockGlass();if(cur&&cur.st==='serve'){cur.st='espera';}}}]);
 }
 function elgIntro(){
-  const c=cur;c.st='serve';G.pause=true;
+  const c=cur;focusOn(c);c.st='serve';G.pause=true;
   dlg('Cliente (camisa azul)','"Boa noite! Posso usar o computador rapidinho? Preciso instalar o Claude."',[
     {t:'Sim, pode usar',f:()=>{closeDlg();G.pause=false;elgStay(c);}},
     {t:'Não, só funcionários',f:()=>{closeDlg();G.pause=false;toast('"Tranquilo, valeu!" Ele foi embora.');leave(c,true);}}]);
@@ -513,7 +520,7 @@ function elgArrived(c){
 }
 function elgGivePhone(){
   if(!elg||elg.st!=='pc'||hasPhone||!cur||cur.st!=='espera')return;
-  G.pause=true;
+  G.pause=true;focusOn(elg);
   dlg('El Gato','"Opa, tem cliente! Eu tô no PC, não dá pra atender por ele agora. Toma meu celular e usa de calculadora."',[{t:'Pegar o celular',f:()=>{closeDlg();G.pause=false;hasPhone=true;$('bPhone').style.display='flex';loadBuf('hellomoto').then(b=>playGlobal(b,1.2));toast('Você recebeu um celular. Toque em CELULAR → Calculadora para atender.',6000);}}]);
 }
 async function elgAudio(){
@@ -566,6 +573,10 @@ function drawReg(){
     el.innerHTML='<div class="cols"><div class="col"><h3>ITENS NO BALCÃO (toque para passar no leitor)</h3>'+c.itens.map(i=>'<button class="it'+(r.scanned.includes(i)?' done':'')+'" data-s="'+i.id+'">'+i.nome+'<br><small>'+i.desc+'</small></button>').join('')+'</div>'+
     '<div class="col"><h3>CUPOM</h3>'+r.scanned.map(i=>'<div>'+i.nome+' ........ '+R$(cents(i.preco))+'</div>').join('')+'<div class="tot">TOTAL '+R$(r.total)+'</div>'+
     '<button class="it" data-a="charge" '+(pend.length?'disabled style="opacity:.4"':'')+'>COBRAR ▶</button></div></div>';
+  }else if(r.stage===2){
+    const msg=r.cs==='wait'?'Aguardando cartão...':r.cs==='proc'?'PROCESSANDO...':'APROVADO ✔';
+    el.innerHTML='<div class="rg"><div class="lcd"><div>CLIENTE: "No cartão, por favor."</div><div>TOTAL <b>'+R$(r.total)+'</b></div><div style="color:'+(r.cs==='ok'?'#8f8':'#ffe9a8')+'">'+msg+'</div></div>'+
+    '<div class="row" style="justify-content:center"><button class="it" data-a="card" style="font-size:18px;padding:16px 28px;border-color:#7cf"'+(r.cs==='wait'?'':' disabled')+'>💳 PASSAR NA MAQUININHA</button></div></div>';
   }else if(r.stage===1){
     const due=r.paid-r.total;
     const cash=[[10,'R$ 0,10','#b8a070'],[50,'R$ 0,50','#b8a070'],[100,'R$ 1','#a0a8b0'],[200,'R$ 2','#7a9ac0'],[500,'R$ 5','#9a7ac0'],[1000,'R$ 10','#c07a7a'],[2000,'R$ 20','#c0a85a'],[5000,'R$ 50','#c09060']];
@@ -579,8 +590,14 @@ $('reg').addEventListener('click',e=>{
   if(b.dataset.s){const it=r.c.itens.find(i=>i.id===b.dataset.s);if(!r.scanned.includes(it)){r.scanned.push(it);r.total+=cents(it.preco);blip(1200,.06);armAct('grab.R');beltMove=.8;const bi=r.c.itens.indexOf(it),bp=r.c.belt[bi];if(bp)bp.position.set(1.2,1.06,2.75+bi*.06);}drawReg();}
   else if(b.dataset.a==='charge'){
     if(r.c.anom){finishAnom();return;}
+    if(r.c.card){r.stage=2;r.cs='wait';drawReg();return;}
     const bills=[500,1000,2000,5000,10000];r.paid=bills.find(x=>x>=r.total)||r.total;
     if(r.paid===r.total){finishSale();return;}r.stage=1;drawerOpen=true;blip(300,.08,'square',.08);setTimeout(()=>blip(1500,.2,'triangle',.08),150);drawReg();}
+  else if(b.dataset.a==='card'){
+    if(r.cs!=='wait')return;r.cs='proc';blip(900,.08,'square',.06);drawReg();
+    setTimeout(()=>{if(reg!==r)return;r.cs='ok';blip(1200,.1,'sine',.08);drawReg();loadBuf('applepay').then(bf=>playPos(bf,4.75,1.15,3.15,false,1.6));
+      setTimeout(()=>{if(reg===r)finishSale();},1700);},1300);
+  }
   else if(b.dataset.g){r.given+=+b.dataset.g;blip(500,.04);drawReg();}
   else if(b.dataset.a==='clear'){r.given=0;drawReg();}
   else if(b.dataset.a==='give'){
@@ -625,8 +642,8 @@ function endNight(){
   G.on=false;closeUI();
   const bonus=8000,pay=earned+bonus;
   if(nightIdx>=4){
-    localStorage.removeItem('mbn');
-    showEnd('<h1>AMANHECEU</h1><p>Você sobreviveu à quinta noite. O dono entrega um envelope com '+R$(pay)+' e não olha nos seus olhos.</p><p>Na porta da loja, colado no vidro, um anúncio novo:<br><b>"PRECISA-SE DE ATENDENTE NOTURNO. 5 NOITES. BOA SORTE."</b></p><p style="opacity:.6">(Final 1 — Contrato cumprido. O final secreto das 4 chaves vem em uma próxima versão.)</p><button class="mb" id="rb">Menu</button>',()=>location.reload());
+    localStorage.removeItem('mbn');const tot=G.money+bonus,dv=tot>=GOAL?'Você pagou o agiota ('+R$(GOAL)+') e ainda sobrou '+R$(tot-GOAL)+'.':'Você juntou '+R$(tot)+'. Ainda faltam '+R$(GOAL-tot)+' pro agiota...';
+    showEnd('<h1>AMANHECEU</h1><p>Você sobreviveu à quinta noite. O dono entrega um envelope com '+R$(pay)+' e não olha nos seus olhos.</p><p>'+dv+'</p><p>Na porta da loja, colado no vidro, um anúncio novo:<br><b>"PRECISA-SE DE ATENDENTE NOTURNO. 5 NOITES. BOA SORTE."</b></p><p style="opacity:.6">(Final 1 — Contrato cumprido. O final secreto das 4 chaves vem em uma próxima versão.)</p><button class="mb" id="rb">Menu</button>',()=>location.reload());
     return;
   }
   try{localStorage.setItem('mbn',JSON.stringify({n:nightIdx+1,m:G.money,ph:hasPhone,pb:pcBroken,pf:pcFixNight,br:bossReported,eg:elgDone,ms:monsterDone}));}catch(e){}
@@ -648,7 +665,8 @@ function startNight(i){
   kidAt=(i>=1&&Math.random()<.85)?rnd(60,280):-1;dirtT=3;if(i>=1)for(let k=0;k<3;k++)spawnDirt();
   $('bPhone').style.display=hasPhone?'flex':'none';applyPC();
   if(i===1)setTimeout(()=>{if(G.on)bossSay('Agora também é você que limpa o chão! A vassoura está nos fundos. Pago bônus por cada sujeira varrida.');},5000);
-  ['sharex','phonk','scream','enaldinho','hellomoto','fart','enrique'].forEach(loadBuf);
+  if(i===1)setTimeout(()=>{if(G.on)unkAudio();},16000);
+  ['sharex','phonk','scream','enaldinho','hellomoto','fart','enrique','applepay','pix'].forEach(loadBuf);
   P.x=3.3;P.z=1.7;P.yaw=Math.PI;P.pitch=0;
   scheduleSpawn();spawnT=6;G.on=true;G.pause=false;
   $('menu').classList.remove('on');
@@ -707,6 +725,18 @@ function kidHit(){
 function endKid(){const c=kid;if(!c)return;stopPos(c.snd);scene.remove(c.g);scene.remove(c.hair);scene.remove(c.ball);scene.remove(c.proxy);const i=inter.indexOf(c.proxy);if(i>=0)inter.splice(i,1);kid=null;}
 
 
+function focusOn(c){focus={c,t:0};}
+const angd=(a,b)=>((a-b+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;
+function focusTick(dt){
+  if(!focus)return;
+  if(reg||$('dlg').style.display==='block')focus.t=0;else{focus.t+=dt;if(focus.t>.3){focus=null;return;}}
+  const c=focus.c;if(!c||!c.g.parent){focus=null;return;}
+  const hb=c.bones.head||c.bones.neck_01;if(!hb)return;hb.getWorldPosition(_hv);
+  const dx=_hv.x-P.x,dz=_hv.z-P.z,dy=_hv.y+.08-1.7;
+  const ty=Math.atan2(-dx,-dz),tp=Math.atan2(dy,Math.hypot(dx,dz));
+  const k=Math.min(1,dt*7);P.yaw+=angd(ty,P.yaw)*k;P.pitch+=(tp-P.pitch)*k;
+  c.g.rotation.y=Math.atan2(P.x-c.g.position.x,P.z-c.g.position.z);
+}
 // ---------- eventos aleatórios (rua, violão, mulher, morador) ----------
 function inB(x,z){
   if(x>-5.7&&x<5.7&&z>-4.8&&z<4.6)return true;
@@ -774,7 +804,7 @@ function updHomeless(dt){
   if(o.state==='leave'){walkPath(o.h,dt,1.1);}
 }
 function homelessTalk(){
-  const o=homeless;if(!o||o.state!=='talk')return;
+  const o=homeless;if(!o||o.state!=='talk')return;focusOn(o.h);
   pages('Morador de rua',[
     '"Valeu, rapaz... Esses caras não gostam de plateia. Se você não aparecesse, sei lá o que seria de mim."',
     '"Fica esperto nesse mercadinho. O funcionário de antes também ouvia coisas nos fundos... Numa noite ele saiu por aqui, gritando, e nunca mais vi o cara."',
@@ -808,7 +838,7 @@ function startGuitar(){
   toast('Alguém está tocando violão alto na frente da loja. Vá lá fora e mande a pessoa embora.',6500);
 }
 function guitarTalk(){
-  const o=guitar;if(!o||o.c.st!=='guitar')return;
+  const o=guitar;if(!o||o.c.st!=='guitar')return;focusOn(o.c);
   G.pause=true;
   const go=()=>{closeDlg();pages('Músico',['"Pô... tá bom, tá bom. Já tô indo, chefe. Era só um som."'],()=>{
     o.c.st='sai';stopPos(o.snd);G.sane=Math.min(100,G.sane+4);play(o.c,'Walk_Loop',.2);o.c.path=[[-3.5,12],[-14,12]];
@@ -834,7 +864,7 @@ function updWoman(dt){
   movePos(o.snd,c.g.position.x,1.4,c.g.position.z);
 }
 function womanTalk(){
-  const o=woman;if(!o||o.c.st!=='wom')return;
+  const o=woman;if(!o||o.c.st!=='wom')return;focusOn(o.c);
   const c=o.c;c.st='fala';stopPos(o.snd);
   pages('Mulher',['"Eu estou procurando meu filho, o Enrique. Ele disse que iria comprar salgadinho aqui, mas não voltou pra casa... Adolescentes... Mas, bom... desculpe-me pelo incômodo."'],()=>{
     c.st='sai';play(c,'Walk_Loop',.2);c.path=[[0,c.zRow],[0,3.9],[-.9,4.2],[-.9,6.5],[-.9,12]];
@@ -871,19 +901,33 @@ function closePhone(){phoneOpen=false;$('phone').classList.remove('on');if(!reg&
 function drawPhone(){
   const el=$('phone').querySelector('.scr');
   if(phoneScr==='home'){
-    el.innerHTML='<div class="apps"><button class="app" data-app="chat"><span>💬</span>Bistetalk'+(unread?' <b style="color:#f66">●</b>':'')+'</button><button class="app" data-app="calc"><span>🧮</span>Calculadora</button></div><p class="hint">Calculadora: atende o cliente do balcão quando o PC não pode ser usado.</p>';
+    el.innerHTML='<div class="apps"><button class="app" data-app="chat"><span>💬</span>Bistetalk'+((unread||unreadU)?' <b style="color:#f66">●</b>':'')+'</button><button class="app" data-app="calc"><span>🧮</span>Calculadora</button></div><p class="hint">Calculadora: atende o cliente do balcão quando o PC não pode ser usado.</p>';
+  }else if(phoneScr==='list'){
+    el.innerHTML='<div class="apps"><button class="app" data-open="boss"><span>👔</span>Chefe'+(unread?' <b style="color:#f66">●</b>':'')+'</button><button class="app" data-open="unk"><span>❓</span>Número desconhecido'+(unreadU?' <b style="color:#f66">●</b>':'')+'</button></div><button class="it" data-back="1">◀ Voltar</button>';
+  }else if(phoneScr==='unk'){
+    const opt=chatU.length&&!repliedU?'<button class="it" data-sayU="1">daqui 3 dias eu consigo, calma ae pae</button>':'';
+    el.innerHTML='<div class="chat">'+(chatU.length?chatU.map(m=>m.f==='m'?'<div class="m m">'+m.t+'</div>':'<div class="m b"><small>Número desconhecido</small>🎤 Mensagem de áudio <button class="it" data-play="1" style="display:inline-block;width:auto;padding:3px 8px">▶ Ouvir</button></div>').join(''):'<p class="hint">Nenhuma mensagem.</p>')+'</div>'+opt+'<button class="it" data-back="1">◀ Voltar</button>';
+    unreadU=false;
   }else{
     const opt=pcBroken&&!bossReported?'<button class="it" data-say="1">Chefe, alguém quebrou o PC da loja!</button>':'';
     el.innerHTML='<div class="chat">'+(chat.length?chat.map(m=>'<div class="m '+m.f+'">'+(m.f==='b'?'<small>Chefe</small>':'')+m.t+'</div>').join(''):'<p class="hint">Nenhuma conversa ainda.</p>')+'</div>'+opt+'<button class="it" data-back="1">◀ Voltar</button>';
     const c=el.querySelector('.chat');c.scrollTop=c.scrollHeight;unread=false;
   }
 }
+function unkAudio(){
+  chatU.push({f:'b',audio:true});unreadU=true;repliedU=false;
+  loadBuf('pix').then(b=>playGlobal(b,1.3));
+  toast('Bistetalk — Número desconhecido enviou uma mensagem de áudio.',4500);if(phoneOpen)drawPhone();
+}
 $('phone').addEventListener('click',e=>{
   au();const b=e.target.closest('button');if(!b)return;
   if(b.id==='phx'){closePhone();return;}
-  if(b.dataset.app==='chat'){phoneScr='chat';drawPhone();}
+  if(b.dataset.app==='chat'){phoneScr='list';drawPhone();}
+  else if(b.dataset.open){phoneScr=b.dataset.open==='boss'?'chat':'unk';drawPhone();}
+  else if(b.dataset.play){loadBuf('pix').then(bf=>playGlobal(bf,1.3));}
+  else if(b.dataset.sayu){chatU.push({f:'m',t:'daqui 3 dias eu consigo, calma ae pae'});repliedU=true;drawPhone();}
   else if(b.dataset.app==='calc'){closePhone();if(cur&&cur.st==='espera')startServe(true);else toast('Nenhum cliente no balcão.');}
-  else if(b.dataset.back){phoneScr='home';drawPhone();}
+  else if(b.dataset.back){phoneScr=(phoneScr==='list')?'home':'list';drawPhone();}
   else if(b.dataset.say){
     chat.push({f:'m',t:'Chefe, alguém quebrou o PC da loja!'});bossReported=true;pcFixNight=nightIdx+3;drawPhone();
     setTimeout(()=>{chat.push({f:'b',t:'O QUÊ?! Quem foi?'});if(phoneOpen)drawPhone();},1500);
@@ -986,7 +1030,7 @@ function tick(dt){
   const a=Math.max(0,(50-G.sane)/50)*.55;$('sane').style.background='radial-gradient(ellipse at center,transparent 25%,rgba(130,0,10,'+a.toFixed(2)+') 100%)';
   if(G.sane<30&&Math.random()<.0015){noise(.3,.12);}
   // ui
-  $('top').innerHTML='<b>'+String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0')+'</b> · '+NOITES[nightIdx].nome+'<br>'+R$(G.money)+(blackout?'<br><span style="color:#f66">SEM ENERGIA</span>':'')+(lockT>0?'<br><span style="color:#f66">VIDRO TRANCADO</span>':'')+(ringing?'<br><span style="color:#ffe9a8">☎ TOCANDO</span>':'');
+  $('top').innerHTML='<b>'+String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0')+'</b> · '+NOITES[nightIdx].nome+'<br>'+R$(G.money)+' <span style="opacity:.6">/ meta '+R$(GOAL)+'</span>'+(blackout?'<br><span style="color:#f66">SEM ENERGIA</span>':'')+(lockT>0?'<br><span style="color:#f66">VIDRO TRANCADO</span>':'')+(ringing?'<br><span style="color:#ffe9a8">☎ TOCANDO</span>':'');
   $('bars').innerHTML='SANIDADE <span class="bar"><i style="width:'+G.sane+'%;background:'+(G.sane<35?'#d44':'#6c8')+'"></i></span><br>ERROS '+'✖'.repeat(G.strikes)+'<span style="opacity:.35">'+'✖'.repeat(3-G.strikes)+'</span>';
   if(ringing&&Math.random()<.02)ring();
   findTarget();$('prompt').textContent=(target&&!G.pause)?target.userData.it.label():'';
@@ -996,7 +1040,7 @@ function frame(){
   requestAnimationFrame(frame);
   if(document.hidden)return;
   const dt=Math.min(.05,clock.getDelta());
-  tick(dt);armTick(dt);updListener();$('bPhone').innerHTML=unread?'CELULAR<br>●':'CELULAR';
+  tick(dt);focusTick(dt);armTick(dt);updListener();$('bPhone').innerHTML=(unread||unreadU)?'CELULAR<br>●':'CELULAR';
   if(drawer){drawerK+=((drawerOpen?1:0)-drawerK)*Math.min(1,dt*8);drawer.position.z=2.85-.3*drawerK;}
   if(beltMove>0){beltMove-=dt;if(beltTex)beltTex.offset.x+=dt*.6;}
   const bob=Math.sin(P.bob)*.035*(G.on?1:0);
@@ -1008,6 +1052,18 @@ function frame(){
 }
 const fl=new THREE.SpotLight(0xfff0d0,9,16,.55,.6,1.4);fl.position.set(0,0,0);cam.add(fl);fl.target.position.set(0,0,-5);cam.add(fl.target);
 
+// ---------- intro ----------
+function typeScreen(text,done){
+  const t=$('introTx'),b=$('introBtn');t.textContent='';b.style.visibility='hidden';let i=0;
+  const iv=setInterval(()=>{i++;t.textContent=text.slice(0,i);const ch=text[i-1];if(ch&&ch!==' '&&i%2===0)blip(300+(ch.charCodeAt(0)%6)*30,.035,'square',.035);
+    if(i>=text.length){clearInterval(iv);b.style.visibility='visible';b.onclick=()=>{au();done();};}},34);
+}
+function playIntro(go){
+  $('menu').classList.remove('on');$('intro').classList.add('on');
+  typeScreen('Você queria comprar um PobreStation pra poder jogar GTI 7, mas ele custava '+R$(GOAL)+'.',()=>{
+    typeScreen('Então eu peguei '+R$(GOAL)+' com um agiota, mas como estou desempregado eu não consigo pagar... Então arrumei o emprego mais fácil que achei.',()=>{
+      $('intro').classList.remove('on');go();});});
+}
 // ---------- boot ----------
 async function boot(){
   try{
@@ -1022,7 +1078,7 @@ async function boot(){
   $('msub').textContent='Um jogo de terror ao estilo PS1/PS2. Você é o novo atendente da noite. Cinco noites. Das 00:00 às 06:00.';
   const mb=$('mbtns');let sv=null;try{sv=JSON.parse(localStorage.getItem('mbn')||'null');}catch(e){}
   mb.innerHTML='<button class="mb" id="bn">NOVO JOGO</button>'+(sv?'<button class="mb" id="bc">CONTINUAR (noite '+sv.n+')</button>':'')+'<p style="font-size:12px;opacity:.6;margin-top:14px">Joystick esquerdo: andar · Arraste a tela: olhar · INTERAGIR: usar/atender · TRANCAR VIDRO: repele visitantes<br>Teclado: WASD, E, Q, F</p>';
-  $('bn').onclick=()=>{au();G.money=0;hasPhone=false;pcBroken=false;pcFixNight=-1;bossReported=false;elgDone=false;monsterDone=false;chat=[];snap=null;snapI=-1;startNight(0);};
+  $('bn').onclick=()=>{au();playIntro(()=>{G.money=0;hasPhone=false;pcBroken=false;pcFixNight=-1;bossReported=false;elgDone=false;monsterDone=false;chat=[];chatU=[];unreadU=false;repliedU=false;snap=null;snapI=-1;startNight(0);});};
   if(sv)$('bc').onclick=()=>{au();G.money=sv.m;hasPhone=!!sv.ph;pcBroken=!!sv.pb;pcFixNight=sv.pf??-1;bossReported=!!sv.br;elgDone=!!sv.eg;monsterDone=!!sv.ms;snap=null;snapI=-1;startNight(sv.n);};
   window.__g={d:{get bo(){return blackout},get md(){return monsterDone},maybeMonster,get mon(){return monster},startHomeless,startGuitar,startWoman,get hl(){return homeless},get gt(){return guitar},get wm(){return woman},homelessTalk,guitarTalk,womanTalk,get cc(){return custCount},set cc(v){custCount=v},get elg(){return elg},get kid(){return kid},get hasPhone(){return hasPhone},get pcBroken(){return pcBroken},get hasBroom(){return hasBroom},get dirts(){return dirts.length},spawnKid,elgAudio,get chat(){return chat}},anim:()=>armAnim,arms:()=>ARMS.scene,G,P,tick,spawnCustomer,startNight,get cur(){return cur},slots,runEvent,startChase,scene,cam,endNight,get chase(){return chase}};
   frame();
