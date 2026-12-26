@@ -1086,6 +1086,9 @@ const fl=new THREE.SpotLight(0xfff0d0,9,16,.55,.6,1.4);fl.position.set(0,0,0);ca
 const DMAP={'腰':'pelvis','上半身':'spine_01','上半身2':'spine_02','首':'neck_01','頭':'head',
  '左肩':'clavicle_l','左腕':'upperarm_l','左ひじ':'lowerarm_l','左手首':'hand_l','左足':'thigh_l','左ひざ':'calf_l','左足首':'foot_l','左つま先':'ball_l',
  '右肩':'clavicle_r','右腕':'upperarm_r','右ひじ':'lowerarm_r','右手首':'hand_r','右足':'thigh_r','右ひざ':'calf_r','右足首':'foot_r','右つま先':'ball_r'};
+const DDIR={'左腕':['upperarm_l','lowerarm_l','左ひじ'],'左ひじ':['lowerarm_l','hand_l','左手首'],'左足':['thigh_l','calf_l','左ひざ'],'左ひざ':['calf_l','foot_l','左足首'],'左足首':['foot_l','ball_l','左つま先'],
+ '右腕':['upperarm_r','lowerarm_r','右ひじ'],'右ひじ':['lowerarm_r','hand_r','右手首'],'右足':['thigh_r','calf_r','右ひざ'],'右ひざ':['calf_r','foot_r','右足首'],'右足首':['foot_r','ball_r','右つま先']};
+const _v1=new THREE.Vector3(),_v2=new THREE.Vector3();
 const _qa=new THREE.Quaternion(),_qb=new THREE.Quaternion(),_qc=new THREE.Quaternion(),_qd=new THREE.Quaternion();
 function mkDiego(){
   const sroot=SU.clone(UAL1.scene);sroot.traverse(o=>{if(o.isSkinnedMesh)o.visible=false;});
@@ -1106,6 +1109,7 @@ function mkDiego(){
   dm.traverse(o=>{if(o===dm||o.isMesh)return;
     const info={o,par:idx.has(o.parent)?idx.get(o.parent):-1,rest:o.getWorldQuaternion(new THREE.Quaternion()),loc:o.quaternion.clone(),src:null,srest:null};
     const sn=DMAP[dn(o)];if(o.isBone&&sn&&sb[sn]){info.src=sb[sn];info.srest=sb[sn].getWorldQuaternion(new THREE.Quaternion());}
+    const dd=DDIR[dn(o)];if(info.src&&dd&&sb[dd[1]]&&tb[dd[2]]){info.sc=sb[dd[1]];const pa=o.getWorldPosition(new THREE.Vector3()),pb=tb[dd[2]].getWorldPosition(new THREE.Vector3());info.rdir=pb.sub(pa).normalize();}
     idx.set(o,infos.length);infos.push(info);});
   const rootG=dm.getWorldQuaternion(new THREE.Quaternion());
   const mixer=new THREE.AnimationMixer(sroot);const acts={};
@@ -1118,7 +1122,11 @@ function retargetD(d){
   const cur=d.cur_||(d.cur_=d.infos.map(()=>new THREE.Quaternion()));
   d.infos.forEach((n,i)=>{
     const pq=n.par>=0?cur[n.par]:d.rootG;
-    if(n.src){
+    if(n.src&&n.rdir){
+      n.src.getWorldPosition(_v1);n.sc.getWorldPosition(_v2);_v2.sub(_v1).applyQuaternion(_qa).normalize();
+      cur[i].setFromUnitVectors(n.rdir,_v2).multiply(n.rest);
+      n.o.quaternion.copy(_qd.copy(pq).invert().multiply(cur[i]));
+    }else if(n.src){
       n.src.getWorldQuaternion(_qb).premultiply(_qa);               // origem no referencial do grupo
       _qc.copy(n.srest).invert();_qb.multiply(_qc);                  // delta = atual * repouso^-1
       cur[i].copy(_qb).multiply(n.rest);                             // alvo = delta * repouso do alvo
@@ -1135,7 +1143,7 @@ function spawnDiego(){
   const d=mkDiego();d.sl=sl;d.it=it;d.st='entra';
   d.path=[[-0.9,9],[-0.9,6.3],[-0.9,4.2],[0,3.8],[0,sz],[sl.x,sz,'pick'],[0,sz],[0,3.8],[-0.9,4.2],[-0.9,6.3],[-0.9,9.6]];
   d.g.position.set(-0.9,0,9);d.g.rotation.y=Math.PI;play(d,'Walk_Loop',.1);scene.add(d.g);
-  diego=d;loadBuf('theworld');loadBuf('resume');return true;
+  diego=d;loadBuf('timestop');loadBuf('theworld');loadBuf('resume');return true;
 }
 function bizarro(){setTimeout(()=>toast('Você: "Que bizarro..."',3400),500);}
 function arrowAct(){
@@ -1159,12 +1167,18 @@ function updDiego(dt){
         if(!d.path.length){diegoEscape();return;}}
       else if(dt>0){d.g.position.x+=dx/l*sp*dt;d.g.position.z+=dz/l*sp*dt;d.g.rotation.y=Math.atan2(dx,dz);}
     }
-    if(d.st==='foge'&&dt>0&&Math.hypot(P.x-d.g.position.x,P.z-d.g.position.z)<2.1){diegoStop();}
+    if(d.st==='foge'&&dt>0&&Math.hypot(P.x-d.g.position.x,P.z-d.g.position.z)<2.1){diegoCall();}
+  }else if(d.st==='call'){
+    d.g.rotation.y=Math.atan2(P.x-d.g.position.x,P.z-d.g.position.z);d.callT-=dt;if(d.callT<=0)diegoStop();
   }
   retargetD(d);
   if(d.hold.length&&d.bones.hand_r){d.bones.hand_r.getWorldPosition(_v);d.hold.forEach((h,i)=>h.position.set(_v.x,_v.y-.05+i*.03,_v.z));}
 }
 function diegoEscape(){hit(3,'O cliente fugiu sem pagar!');endDiego();bizarro();}
+function diegoCall(){
+  const d=diego;d.st='call';d.path=[];d.callT=3.3;play(d,'Idle_Loop',.2);
+  const b=BUF.timestop;if(b){d.callT=b.duration+.15;playGlobal(b,2);}else loadBuf('timestop').then(x=>x&&playGlobal(x,2));
+}
 function diegoStop(){
   const d=diego;d.st='frozen';tpaused=!G.pause;G.pause=true;tstop=true;
   const b=BUF.theworld;if(b)playGlobal(b,2);else loadBuf('theworld').then(x=>x&&playGlobal(x,2));
