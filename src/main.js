@@ -376,7 +376,7 @@ function buildOutside(){
     [[-30,46,12,24],[-14,52,10,30],[4,48,14,22],[22,54,11,34],[38,44,12,26],[-46,40,10,20]].forEach(([x,z,w,h])=>{const tt=t.clone();tt.needsUpdate=true;tt.repeat.set(w/6,h/12);box(w,h,8,new THREE.MeshBasicMaterial({map:tt}),x,h/2-.6,z);}); }
   // objetos do usuário
   { const c=fitModel('cashier',{h:1.3,ry:0});if(c){c.position.set(-3.3,0,4.1);scene.add(c);addCol(-4.5,3.5,-2.1,4.7);} }
-  { const w=fitModel('shelves_w',{h:1.25,ry:0});if(w){w.position.set(-5.55,0,3.0);scene.add(w);addCol(-5.95,1.2,-5.15,4.8);} }
+  // shelves_w removido (render quebrado)
   { const g=fitModel('generator',{h:1.1,ry:0});if(g){g.position.set(-3.6,0,-11.0);scene.add(g);addCol(-4.5,-11.7,-2.7,-10.3);} }
   { const v=fitModel('van',{w:5.2,ry:0});if(v){v.position.set(4.8,0,9.5);scene.add(v);addCol(2.1,8.3,7.5,10.7);} }
 }
@@ -1393,12 +1393,12 @@ function netTick(dt){
 async function boot(){
   try{
     const dgm=await new Promise(r=>new MMDLoader().load('models/diego2/diego.pmx',m=>r({scene:m}),undefined,e=>{console.warn('pmx',e);r(null);}));
-    const [pr,kit,car,arms,u1,u2,arw,ah,ar,aj,...mds]=await Promise.all(['props','kit','carro','arms','ual1','ual2','arrow','acc_hat','acc_round','acc_juliet','foods2','shelves_w','generator','cashier','pc90','storage','van'].map(n=>load('models/'+n+'.glb').catch(e=>{console.warn(n,e);return null;})));
+    const [pr,kit,car,arms,u1,u2,arw,ah,ar,aj,...mds]=await Promise.all(['props','kit','carro','arms','ual1','ual2','arrow','acc_hat','acc_round','acc_juliet','foods2','generator','cashier','pc90','storage','van'].map(n=>load('models/'+n+'.glb').catch(e=>{console.warn(n,e);return null;})));
     if(pr){indexProps(pr);conv(pr.scene);pr.scene.traverse(o=>{if(o.isMesh)[].concat(o.material).forEach(m=>{if(m.map){m.emissive=new THREE.Color(1,1,1);m.emissiveMap=m.map;m.emissiveIntensity=.6;}});});}
     if(kit){conv(kit.scene,{side:THREE.DoubleSide});indexKit(kit);}
     if(car){CAR=car.scene;conv(CAR);const b=new THREE.Box3().setFromObject(CAR),s=4.4/Math.max(b.max.x-b.min.x,b.max.z-b.min.z);CAR.scale.setScalar(s);CAR.updateMatrixWorld(true);const b2=new THREE.Box3().setFromObject(CAR);CAR.position.y=-b2.min.y;const w=new THREE.Group();w.add(CAR);CAR=w;}
     ARMS=arms;UAL1=u1;UAL2=u2;if(arw)ARROW=arw;
-    ['foods2','shelves_w','generator','cashier','pc90','storage','van'].forEach((k,i)=>{const g=mds[i];if(g){conv(g.scene,{side:THREE.DoubleSide});g.scene.updateMatrixWorld(true);MD[k]=g;}});if(MD.foods2)indexProps(MD.foods2);
+    ['foods2','generator','cashier','pc90','storage','van'].forEach((k,i)=>{const g=mds[i];if(g){conv(g.scene,{side:THREE.DoubleSide});g.scene.updateMatrixWorld(true);MD[k]=g;}});if(MD.foods2)indexProps(MD.foods2);
     ACC={hat:ah,round:ar,juliet:aj};if(dgm){dgm.scene.traverse(o=>{if(o.isSkinnedMesh)o.frustumCulled=false;});DIEGO=dgm;}
     [u1,u2].forEach(u=>u&&u.animations.forEach(c=>{CLIPS[c.name]=c;}));
     buildWorld();if(ARMS)setupArms();
@@ -1409,7 +1409,7 @@ async function boot(){
   $('bn').onclick=()=>{au();playIntro(()=>{G.money=0;hasPhone=false;pcBroken=false;pcFixNight=-1;bossReported=false;elgDone=false;monsterDone=false;diegoDone=false;chat=[];chatU=[];unreadU=false;repliedU=false;snap=null;snapI=-1;startNight(0);});};
   $('bmp').onclick=()=>{au();mpUI();};
   if(sv)$('bc').onclick=()=>{au();G.money=sv.m;hasPhone=!!sv.ph;pcBroken=!!sv.pb;pcFixNight=sv.pf??-1;bossReported=!!sv.br;elgDone=!!sv.eg;monsterDone=!!sv.ms;diegoDone=!!sv.dg;snap=null;snapI=-1;startNight(sv.n);};
-  window.__g={R,net,mpHost,mpJoin,d:{mk:mkNPC,tn:tickNPC,accTest(n,ry,x){const m=accModel(n);if(!m)return 'none';m.position.set(x||0,1.6,1);m.rotation.y=ry||0;m.scale.multiplyScalar(6);scene.add(m);return m;},pickBox,slotAct,arrowAct,get wb(){return whBoxes},get carry(){return carry},get boxUsed(){return boxUsed},get dg(){return diego},spawnDiego,get dgDone(){return diegoDone},set dgDone(v){diegoDone=v},set dgAt(v){diegoAt=v},get bo(){return blackout},get md(){return monsterDone},maybeMonster,get mon(){return monster},startHomeless,startGuitar,startWoman,get hl(){return homeless},get gt(){return guitar},get wm(){return woman},homelessTalk,guitarTalk,womanTalk,get cc(){return custCount},set cc(v){custCount=v},get elg(){return elg},get kid(){return kid},get hasPhone(){return hasPhone},get pcBroken(){return pcBroken},get hasBroom(){return hasBroom},get dirts(){return dirts.length},spawnKid,elgAudio,get chat(){return chat}},anim:()=>armAnim,arms:()=>ARMS.scene,G,P,tick,spawnCustomer,startNight,get cur(){return cur},slots,runEvent,startChase,scene,cam,endNight,get chase(){return chase}};
+  window.__g={R,net,PROPS,mpHost,mpJoin,d:{mk:mkNPC,tn:tickNPC,accTest(n,ry,x){const m=accModel(n);if(!m)return 'none';m.position.set(x||0,1.6,1);m.rotation.y=ry||0;m.scale.multiplyScalar(6);scene.add(m);return m;},pickBox,slotAct,arrowAct,get wb(){return whBoxes},get carry(){return carry},get boxUsed(){return boxUsed},get dg(){return diego},spawnDiego,get dgDone(){return diegoDone},set dgDone(v){diegoDone=v},set dgAt(v){diegoAt=v},get bo(){return blackout},get md(){return monsterDone},maybeMonster,get mon(){return monster},startHomeless,startGuitar,startWoman,get hl(){return homeless},get gt(){return guitar},get wm(){return woman},homelessTalk,guitarTalk,womanTalk,get cc(){return custCount},set cc(v){custCount=v},get elg(){return elg},get kid(){return kid},get hasPhone(){return hasPhone},get pcBroken(){return pcBroken},get hasBroom(){return hasBroom},get dirts(){return dirts.length},spawnKid,elgAudio,get chat(){return chat}},anim:()=>armAnim,arms:()=>ARMS.scene,G,P,tick,spawnCustomer,startNight,get cur(){return cur},slots,runEvent,startChase,scene,cam,endNight,get chase(){return chase}};
   frame();
 }
 boot();

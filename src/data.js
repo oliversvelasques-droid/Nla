@@ -1,6 +1,6 @@
 // Dados do jogo: itens, diálogos e noites (tudo fictício)
 export const ITENS=[
- {id:'guarana',nome:'Guaraná Faísca 600ml',preco:4.5,desc:'Refrigerante de guaraná com gás demais. A lata brilha no escuro (um pouco).',prop:'Soda_05',cor:'#e8a21a'},
+ {id:'guarana',nome:'Guaraná Faísca 600ml',preco:4.5,desc:'Refrigerante de guaraná com gás demais. A lata brilha no escuro (um pouco).',prop:'Soda_05001',cor:'#e8a21a'},
  {id:'salgadinho',nome:'Salgadinho Crocantão Queijo',preco:3.0,desc:'Deixa o dedo laranja por três dias. O saco vem sempre pela metade de ar.',prop:'potato_chips_01',cor:'#f0b030'},
  {id:'pao',nome:'Pão de Forma Lua Cheia',preco:6.0,desc:'Fatias quadradas, miolo macio. Dizem que dura mais que o prazo diz.',prop:'bread_02',cor:'#d9b27a'},
  {id:'leite',nome:'Leite Vaquinha Feliz 1L',preco:5.5,desc:'Caixinha com uma vaca sorrindo. Sorrindo demais.',prop:'Milk_03',cor:'#e8e8f0'},
