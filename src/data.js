@@ -1,14 +1,14 @@
 // Dados do jogo: itens, diálogos e noites (tudo fictício)
 export const ITENS=[
- {id:'guarana',nome:'Guaraná Faísca 600ml',preco:4.5,desc:'Refrigerante de guaraná com gás demais. A lata brilha no escuro (um pouco).',prop:'Water',cor:'#e8a21a'},
- {id:'salgadinho',nome:'Salgadinho Crocantão Queijo',preco:3.0,desc:'Deixa o dedo laranja por três dias. O saco vem sempre pela metade de ar.',prop:'potato_chips',cor:'#f0b030'},
- {id:'pao',nome:'Pão de Forma Lua Cheia',preco:6.0,desc:'Fatias quadradas, miolo macio. Dizem que dura mais que o prazo diz.',prop:'bread',cor:'#d9b27a'},
- {id:'leite',nome:'Leite Vaquinha Feliz 1L',preco:5.5,desc:'Caixinha com uma vaca sorrindo. Sorrindo demais.',prop:'Milk',cor:'#e8e8f0'},
+ {id:'guarana',nome:'Guaraná Faísca 600ml',preco:4.5,desc:'Refrigerante de guaraná com gás demais. A lata brilha no escuro (um pouco).',prop:'Soda_05',cor:'#e8a21a'},
+ {id:'salgadinho',nome:'Salgadinho Crocantão Queijo',preco:3.0,desc:'Deixa o dedo laranja por três dias. O saco vem sempre pela metade de ar.',prop:'potato_chips_01',cor:'#f0b030'},
+ {id:'pao',nome:'Pão de Forma Lua Cheia',preco:6.0,desc:'Fatias quadradas, miolo macio. Dizem que dura mais que o prazo diz.',prop:'bread_02',cor:'#d9b27a'},
+ {id:'leite',nome:'Leite Vaquinha Feliz 1L',preco:5.5,desc:'Caixinha com uma vaca sorrindo. Sorrindo demais.',prop:'Milk_03',cor:'#e8e8f0'},
  {id:'fita',nome:'Fita VHS Gravatudo 120min',preco:9.9,desc:'Fita virgem. Algumas voltam do cliente com coisas gravadas.',prop:'Video_player',cor:'#303040'},
  {id:'pilha',nome:'Pilhas Duralux (par)',preco:4.0,desc:'Duram o suficiente para a lanterna aguentar a noite. Quase sempre.',prop:'Canned_food',cor:'#c0392b'},
- {id:'cafe',nome:'Café Madrugada 250g',preco:12.0,desc:'Forte, amargo e vendido em maior quantidade depois das 3h.',prop:'Canned_food_03',cor:'#5a3a20'},
- {id:'sal',nome:'Sal Estrela do Sul 1kg',preco:2.5,desc:'Item mais importante da loja. Não deixe acabar. Não pergunte por quê.',prop:'Flour',cor:'#f4f4f4'},
- {id:'picole',nome:'Picolé Tchibum Uva',preco:3.5,desc:'Congelado no freezer dos fundos. A cor da língua não sai.',prop:'Frozen',cor:'#7a3fb0'},
+ {id:'cafe',nome:'Café Madrugada 250g',preco:12.0,desc:'Forte, amargo e vendido em maior quantidade depois das 3h.',prop:'Canned_food_05',cor:'#5a3a20'},
+ {id:'sal',nome:'Sal Estrela do Sul 1kg',preco:2.5,desc:'Item mais importante da loja. Não deixe acabar. Não pergunte por quê.',prop:'Flour_01',cor:'#f4f4f4'},
+ {id:'picole',nome:'Picolé Tchibum Uva',preco:3.5,desc:'Congelado no freezer dos fundos. A cor da língua não sai.',prop:'Frozen_01',cor:'#7a3fb0'},
  {id:'cartao',nome:'Cartão de Orelhão 20 créditos',preco:8.0,desc:'Para ligar de telefone público. O orelhão da esquina toca sozinho às vezes.',prop:'Magazine',cor:'#2a8f6a'}
 ];
 // diálogos curtos (exibidos na caixa de texto durante o atendimento)
