@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
+import {MMDLoader} from 'three/examples/jsm/loaders/MMDLoader.js';
 import * as SU from 'three/examples/jsm/utils/SkeletonUtils.js';
 import {ITENS,FALAS,NOITES} from './data.js';
 
@@ -1082,9 +1083,9 @@ const fl=new THREE.SpotLight(0xfff0d0,9,16,.55,.6,1.4);fl.position.set(0,0,0);ca
 
 
 // ---------- Diego (cliente que foge sem pagar) ----------
-const DMAP={Hips:'pelvis',Spine:'spine_01',Spine2:'spine_02',Chest:'spine_03',Neck:'neck_01',Head:'head',
- LShoulder:'clavicle_l',LArm:'upperarm_l',LForearm:'lowerarm_l',LWrist:'hand_l',LLeg:'thigh_l',LKnee:'calf_l',LAnkle:'foot_l',LToe:'ball_l',
- RShoulder:'clavicle_r',RArm:'upperarm_r',RForearm:'lowerarm_r',RWrist:'hand_r',RLeg:'thigh_r',RKnee:'calf_r',RAnkle:'foot_r',RToe:'ball_r'};
+const DMAP={'腰':'pelvis','上半身':'spine_01','上半身2':'spine_02','首':'neck_01','頭':'head',
+ '左肩':'clavicle_l','左腕':'upperarm_l','左ひじ':'lowerarm_l','左手首':'hand_l','左足':'thigh_l','左ひざ':'calf_l','左足首':'foot_l','左つま先':'ball_l',
+ '右肩':'clavicle_r','右腕':'upperarm_r','右ひじ':'lowerarm_r','右手首':'hand_r','右足':'thigh_r','右ひざ':'calf_r','右足首':'foot_r','右つま先':'ball_r'};
 const _qa=new THREE.Quaternion(),_qb=new THREE.Quaternion(),_qc=new THREE.Quaternion(),_qd=new THREE.Quaternion();
 function mkDiego(){
   const sroot=SU.clone(UAL1.scene);sroot.traverse(o=>{if(o.isSkinnedMesh)o.visible=false;});
@@ -1096,7 +1097,7 @@ function mkDiego(){
   const sb={};sroot.traverse(o=>{if(o.isBone)sb[o.name]=o;});
   const tb={};dm.traverse(o=>{if(o.isBone)tb[dn(o)]=o;});
   // orientação: frente = tornozelo -> ponta do pé
-  if(tb.LAnkle&&tb.LToe){const a=new THREE.Vector3(),b=new THREE.Vector3();tb.LAnkle.getWorldPosition(a);tb.LToe.getWorldPosition(b);hd.rotation.y=-Math.atan2(b.x-a.x,b.z-a.z);}
+  if(tb['左足首']&&tb['左つま先']){const a=new THREE.Vector3(),b=new THREE.Vector3();tb['左足首'].getWorldPosition(a);tb['左つま先'].getWorldPosition(b);hd.rotation.y=-Math.atan2(b.x-a.x,b.z-a.z);}
   hd.updateMatrixWorld(true);
   let box=new THREE.Box3().setFromObject(dm,true);hd.scale.setScalar(1.85/Math.max(.1,box.max.y-box.min.y));hd.updateMatrixWorld(true);
   box=new THREE.Box3().setFromObject(dm,true);hd.position.y=-box.min.y;g.updateMatrixWorld(true);
@@ -1109,7 +1110,7 @@ function mkDiego(){
   const rootG=dm.getWorldQuaternion(new THREE.Quaternion());
   const mixer=new THREE.AnimationMixer(sroot);const acts={};
   const act=n=>{if(!acts[n]){const c=CLIPS[n];if(!c)return null;acts[n]=mixer.clipAction(c);}return acts[n];};
-  const bones={hand_r:tb.RWrist,head:tb.Head,neck_01:tb.Neck};
+  const bones={hand_r:tb['右手首'],head:tb['頭'],neck_01:tb['首']};
   return {g,mixer,act,bones,cur:null,infos,rootG,hold:[],path:[],pause:0,st:'entra'};
 }
 function retargetD(d){
@@ -1197,7 +1198,8 @@ function playIntro(go){
 // ---------- boot ----------
 async function boot(){
   try{
-    const [pr,kit,car,arms,u1,u2,dgm,arw]=await Promise.all(['props','kit','carro','arms','ual1','ual2','diego','arrow'].map(n=>load('models/'+n+'.glb').catch(e=>{console.warn(n,e);return null;})));
+    const dgm=await new Promise(r=>new MMDLoader().load('models/diego2/diego.pmx',m=>r({scene:m}),undefined,e=>{console.warn('pmx',e);r(null);}));
+    const [pr,kit,car,arms,u1,u2,arw]=await Promise.all(['props','kit','carro','arms','ual1','ual2','arrow'].map(n=>load('models/'+n+'.glb').catch(e=>{console.warn(n,e);return null;})));
     if(pr){indexProps(pr);conv(pr.scene);pr.scene.traverse(o=>{if(o.isMesh)[].concat(o.material).forEach(m=>{if(m.map){m.emissive=new THREE.Color(1,1,1);m.emissiveMap=m.map;m.emissiveIntensity=.6;}});});}
     if(kit){conv(kit.scene,{side:THREE.DoubleSide});indexKit(kit);}
     if(car){CAR=car.scene;conv(CAR);const b=new THREE.Box3().setFromObject(CAR),s=4.4/Math.max(b.max.x-b.min.x,b.max.z-b.min.z);CAR.scale.setScalar(s);CAR.updateMatrixWorld(true);const b2=new THREE.Box3().setFromObject(CAR);CAR.position.y=-b2.min.y;const w=new THREE.Group();w.add(CAR);CAR=w;}
